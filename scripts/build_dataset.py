@@ -11,7 +11,7 @@ Uso:
   python scripts/build_dataset.py --dry-run   # solo reporte, no escribe JSON
 """
 
-import zipfile, xml.etree.ElementTree as ET, json, re, unicodedata, sys, argparse
+import zipfile, xml.etree.ElementTree as ET, json, re, unicodedata, sys, argparse, hashlib
 from pathlib import Path
 from collections import defaultdict
 
@@ -131,9 +131,10 @@ def extract_nombre_base(nombre):
     return n if n else clean(nombre)
 
 
-def build_id(normalized_key, index):
-    """Genera un identificador interno estable para el registro."""
-    return f"med-{index + 1:04d}"
+def build_id(normalized_key, index=None):
+    """Identificador estable: depende solo de la clave del medicamento, no de su posición."""
+    digest = hashlib.sha1(normalized_key.encode("utf-8")).hexdigest()[:10]
+    return f"med-{digest}"
 
 
 def build_principio_activo(rec):

@@ -7,8 +7,8 @@ export class BusquedaService {
   }
 
   indexar(medicamentos) {
-    this._indice = medicamentos.map((m, idx) => ({
-      idx,
+    this._indice = medicamentos.map(m => ({
+      id: m.id,
       haystack: normalizar(m.getTodosLosNombres().join(' ')),
     }));
   }
@@ -20,7 +20,7 @@ export class BusquedaService {
     const resultados = [];
     for (const entry of this._indice) {
       const score = this._puntuar(entry.haystack, q, tokens);
-      if (score > 0) resultados.push({ idx: entry.idx, score });
+      if (score > 0) resultados.push({ id: entry.id, score });
     }
     return resultados.sort((a, b) => b.score - a.score).slice(0, 40);
   }

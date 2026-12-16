@@ -212,9 +212,6 @@ js/
 └── utils/                 Normalización de texto y escape de HTML
 ```
 
-Los archivos `js/ficha.js`, `js/history.js`, `js/render.js`, `js/search.js` y
-`js/utils.js` son de una versión anterior y la app ya no los carga.
-
 **Para agregar una sección a la ficha:** crea la clase en
 `js/presentation/sections/`, regístrala en `SectionFactory.js`, inclúyela en
 `FichaBuilder.js` y agrega el archivo a `ASSETS` en `sw.js`.

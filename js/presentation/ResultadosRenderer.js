@@ -32,7 +32,7 @@ export class ResultadosRenderer {
       </div>`;
   }
 
-  renderHistorial(medicamentosConIdx, counts) {
+  renderHistorial(medicamentosConId, counts) {
     let html = `
       ${this._renderChips(counts)}
       <div class="stats">
@@ -52,14 +52,14 @@ export class ResultadosRenderer {
            style="color:var(--gray-400);flex-shrink:0;">
         <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
       </svg>`;
-    for (const { medicamento, idx } of medicamentosConIdx) {
-      html += this._itemRow(medicamento, idx, escapeHtml(medicamento.nombre), iconoReloj);
+    for (const { medicamento, id } of medicamentosConId) {
+      html += this._itemRow(medicamento, id, escapeHtml(medicamento.nombre), iconoReloj);
     }
     this._container.innerHTML = html;
   }
 
-  renderCategoria(medicamentosConIdx, label) {
-    const { length } = medicamentosConIdx;
+  renderCategoria(medicamentosConId, label) {
+    const { length } = medicamentosConId;
     let html = `
       <div class="stats">
         <span class="cat-active-label">
@@ -72,8 +72,8 @@ export class ResultadosRenderer {
         </span>
         <span>Toca para ver la ficha</span>
       </div>`;
-    for (const { medicamento, idx } of medicamentosConIdx) {
-      html += this._itemRow(medicamento, idx, escapeHtml(medicamento.nombre));
+    for (const { medicamento, id } of medicamentosConId) {
+      html += this._itemRow(medicamento, id, escapeHtml(medicamento.nombre));
     }
     this._container.innerHTML = html;
   }
@@ -95,8 +95,8 @@ export class ResultadosRenderer {
       <span>${length} resultado${length !== 1 ? 's' : ''}</span>
       <span>Toca para ver la ficha</span>
     </div>`;
-    for (const { medicamento, idx } of resultadosConMed) {
-      html += this._itemRow(medicamento, idx, this._resaltar(medicamento.nombre, query));
+    for (const { medicamento, id } of resultadosConMed) {
+      html += this._itemRow(medicamento, id, this._resaltar(medicamento.nombre, query));
     }
     this._container.innerHTML = html;
   }
@@ -117,11 +117,11 @@ export class ResultadosRenderer {
       </div>`;
   }
 
-  _itemRow(medicamento, idx, nombreHtml, leadingIcon = '') {
+  _itemRow(medicamento, id, nombreHtml, leadingIcon = '') {
     const comerciales = medicamento.getNombresComerciales();
     return `
       <div class="result-item${medicamento.esAltoRiesgo ? ' is-riesgo' : ''}"
-           data-idx="${idx}" tabindex="0">
+           data-id="${escapeHtml(id)}" tabindex="0">
         ${leadingIcon}
         <div style="flex:1; min-width: 0;">
           <div class="result-name">

@@ -7,13 +7,13 @@ export class AbrirFichaCommand {
     this._fichaView    = fichaView;
   }
 
-  execute(idx) {
-    const medicamento = this._repository.getByIndex(idx);
+  execute(id) {
+    const medicamento = this._repository.getById(id);
     if (!medicamento) return;
-    this._historialRepo.guardar(idx);
+    this._historialRepo.guardar(id);
     this._fichaView.renderHeader(medicamento);
     this._fichaView.renderContent(medicamento);
     this._fichaView.open();
-    this._fichaView.navigateTo(idx);
+    this._fichaView.navigateTo(id);
   }
 }

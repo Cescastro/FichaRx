@@ -28,12 +28,7 @@ try {
   buscarCmd.execute('');
 
   if ('serviceWorker' in navigator) {
-    let recargando = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (recargando) return;
-      recargando = true;
-      window.location.reload();
-    });
+    // Sin recarga automática: una actualización se aplica en la siguiente visita
     try { await navigator.serviceWorker.register('sw.js'); } catch { /* offline-first — fallo silencioso */ }
   }
 } catch {

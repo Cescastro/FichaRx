@@ -35,8 +35,6 @@ js/presentation/      ← AppController (eventos), FichaView, FichaBuilder, resu
 js/utils/             ← html.js (escapeHtml), normalizer.js (normalizar)
 ```
 
-`js/ficha.js`, `js/history.js`, `js/render.js`, `js/search.js` y `js/utils.js` son de una versión anterior y no se cargan. No los modifiques ni los importes.
-
 Para agregar una sección: clase en `sections/` → registro en `SectionFactory.js` → paso en `FichaBuilder.js` → ruta en `ASSETS` de `sw.js`.
 
 ### CSS

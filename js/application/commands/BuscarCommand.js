@@ -29,8 +29,8 @@ export class BuscarCommand {
     const cat = CATEGORIAS[categoria];
     if (!cat) return;
     const conMedicamento = this._repository.getAll()
-      .map((medicamento, idx) => ({ medicamento, idx }))
-      .filter(({ medicamento }) => cat.test(medicamento));
+      .filter(medicamento => cat.test(medicamento))
+      .map(medicamento => ({ medicamento, id: medicamento.id }));
     this._resultadosRenderer.renderCategoria(conMedicamento, cat.label);
   }
 
@@ -66,15 +66,15 @@ export class BuscarCommand {
       return;
     }
     const conMedicamento = resultados.map(r => ({
-      idx: r.idx,
-      medicamento: this._repository.getByIndex(r.idx),
+      id: r.id,
+      medicamento: this._repository.getById(r.id),
     }));
     this._resultadosRenderer.renderResultados(conMedicamento, query);
   }
 
   _hidratarHistorial(historial) {
     return historial
-      .map(idx => ({ idx, medicamento: this._repository.getByIndex(idx) }))
+      .map(id => ({ id, medicamento: this._repository.getById(id) }))
       .filter(({ medicamento }) => Boolean(medicamento));
   }
 }

@@ -3,7 +3,7 @@
 // Compose Method: bindEvents() es una secuencia de intenciones al mismo nivel
 export class AppController {
   _currentTab = 'inicio';
-  _currentFichaIdx = null;
+  _currentFichaId = null;
 
   constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository }) {
     this._abrir      = abrirCmd;
@@ -88,21 +88,20 @@ export class AppController {
       this._buscar.executeCategoria(chip.dataset.categoria);
       return;
     }
-    const item = e.target.closest('[data-idx]');
+    const item = e.target.closest('[data-id]');
     if (item) {
-      const idx = Number(item.dataset.idx);
-      this._currentFichaIdx = idx;
-      this._abrir.execute(idx);
+      this._currentFichaId = item.dataset.id;
+      this._abrir.execute(this._currentFichaId);
     }
   }
 
   _handleResultadosKeydown(e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const item = e.target.closest('[data-idx]');
+    const item = e.target.closest('[data-id]');
     if (!item) return;
     e.preventDefault();
-    this._currentFichaIdx = Number(item.dataset.idx);
-    this._abrir.execute(this._currentFichaIdx);
+    this._currentFichaId = item.dataset.id;
+    this._abrir.execute(this._currentFichaId);
   }
 
   _bindFicha() {
@@ -127,9 +126,9 @@ export class AppController {
 
     const modo = btn.dataset.modo;
     this._fichaView.setModo(modo);
-    if (this._currentFichaIdx === null) return;
+    if (this._currentFichaId === null) return;
     if (!this._repository) return;
-    const record = this._repository.getByIndex(this._currentFichaIdx);
+    const record = this._repository.getById(this._currentFichaId);
     if (record) {
       this._fichaView.renderContent(record);
     }

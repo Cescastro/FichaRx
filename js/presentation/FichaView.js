@@ -54,7 +54,7 @@ export class FichaView {
     return this._overlay.classList.contains('open');
   }
 
-  navigateTo(idx) {
-    history.pushState({ view: 'ficha', idx }, '', '#med-' + idx);
+  navigateTo(id) {
+    history.pushState({ view: 'ficha', id }, '', '#' + id);
   }
 }

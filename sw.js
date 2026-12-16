@@ -1,5 +1,5 @@
 // Service Worker — FichaRx · Manual de medicamentos FO-SF-20
-const CACHE_NAME = 'fichaRx-v8';
+const CACHE_NAME = 'fichaRx-v9';
 const ASSETS = [
   './',
   'index.html',
@@ -34,10 +34,13 @@ const ASSETS = [
 ];
 
 globalThis.addEventListener('install', (event) => {
+  // Sin skipWaiting: la versión nueva se activa cuando se cierran las pestañas abiertas,
+  // así no cambia el código en mitad de una consulta. Un asset caído no aborta la instalación.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(ASSETS.map((a) => cache.add(a)))
+    )
   );
-  globalThis.skipWaiting();
 });
 
 globalThis.addEventListener('activate', (event) => {
@@ -56,32 +59,36 @@ globalThis.addEventListener('fetch', (event) => {
   const isNavigation = event.request.mode === 'navigate';
   const isData = url.pathname.endsWith('.json');
 
+  const guardar = (req, res) => {
+    // Solo se cachean respuestas correctas; un 404/500 no debe quedar guardado
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+    }
+    return res;
+  };
+
   if (isNavigation || isData) {
-    // Network First: garantiza contenido fresco en cada refresh.
-    // Cae a caché solo si no hay red (modo offline).
+    // Network First: contenido fresco; cae a caché solo sin red.
     event.respondWith(
       fetch(event.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          return res;
-        })
+        .then((res) => guardar(event.request, res))
         .catch(() =>
-          caches.match(event.request).then((cached) => cached ?? caches.match('index.html'))
+          caches.match(event.request).then(
+            (cached) => cached ?? (isNavigation ? caches.match('index.html') : Response.error())
+          )
         )
     );
   } else {
     // Cache First para assets estáticos (CSS, JS, imágenes).
-    // Si no están en caché, los descarga y los guarda.
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
-          return res;
-        }).catch(() => caches.match('index.html'));
-      })
+      caches.match(event.request).then(
+        (cached) =>
+          cached ??
+          fetch(event.request)
+            .then((res) => guardar(event.request, res))
+            .catch(() => Response.error())
+      )
     );
   }
 });
