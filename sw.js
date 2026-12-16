@@ -46,13 +46,15 @@ function conTimeout(request, ms) {
 }
 
 globalThis.addEventListener('install', (event) => {
-  // Sin skipWaiting: la versión nueva se activa cuando se cierran las pestañas abiertas,
-  // así no cambia el código en mitad de una consulta. Un asset caído no aborta la instalación.
+  // Un asset caído no aborta la instalación. skipWaiting activa la versión nueva de inmediato:
+  // sin él, una pestaña con código viejo en caché seguiría leyendo datos nuevos y fallaría.
+  // La app ya no recarga la página sola; la versión nueva se ve en la siguiente carga.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(ASSETS.map((a) => cache.add(a)))
     )
   );
+  globalThis.skipWaiting();
 });
 
 globalThis.addEventListener('activate', (event) => {
