@@ -6,6 +6,11 @@ export class CerrarFichaCommand {
 
   execute() {
     this._fichaView.close();
-    if (location.hash.startsWith('#med-')) history.back();
+    if (history.state?.directo) {
+      // Entrada creada por un enlace directo: volver atrás saldría de la app
+      history.replaceState(null, '', location.pathname + location.search);
+    } else if (location.hash.startsWith('#med-')) {
+      history.back();
+    }
   }
 }

@@ -2,12 +2,12 @@ import { FichaBuilder } from './FichaBuilder.js';
 
 // Pure Fabrication (GRASP): abstrae el DOM de la ficha; los Commands no tocan el DOM directamente
 export class FichaView {
-  constructor() {
-    this._overlay    = document.getElementById('ficha');
-    this._container  = document.getElementById('ficha-content');
-    this._titleEl    = document.getElementById('ficha-title');
-    this._subtitleEl = document.getElementById('ficha-subtitle');
-    this._riesgoBar  = document.getElementById('riesgo-strip');
+  constructor(dom) {
+    this._overlay    = dom.ficha;
+    this._container  = dom.fichaContent;
+    this._titleEl    = dom.fichaTitle;
+    this._subtitleEl = dom.fichaSubtitle;
+    this._riesgoBar  = dom.riesgoStrip;
     this._modo      = 'clinico';
   }
 
@@ -55,6 +55,11 @@ export class FichaView {
   }
 
   navigateTo(id) {
+    // Si la página ya se abrió con #id (enlace directo) se reutiliza esa entrada
+    if (location.hash === '#' + id) {
+      history.replaceState({ view: 'ficha', id, directo: true }, '', '#' + id);
+      return;
+    }
     history.pushState({ view: 'ficha', id }, '', '#' + id);
   }
 }

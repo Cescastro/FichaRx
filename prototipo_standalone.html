@@ -684,15 +684,20 @@ class Medicamento {
 // ── js/infrastructure/JsonMedicamentosRepository.js
 // DIP (SOLID): los Commands dependen de este contrato, no de fetch/localStorage directamente
 class JsonMedicamentosRepository {
-  constructor() {
+  // fuente: función async que devuelve el dataset ({ meta, medicamentos } o una lista).
+  // La app la inyecta desde app.js; por defecto lee dataset_final.json.
+  constructor(fuente = () => fetch('dataset_final.json').then(r => {
+    if (!r.ok) throw new Error(`dataset_final.json respondió ${r.status}`);
+    return r.json();
+  })) {
+    this._fuente = fuente;
     this._data = [];
     this._porId = new Map();
     this.meta = null;
   }
 
   async load() {
-    const payload = window.__STANDALONE_DATA__
-      || await fetch('dataset_final.json').then(r => r.json());
+    const payload = await this._fuente();
     // Formato actual: { meta, medicamentos }. Se acepta también una lista simple.
     this.meta  = Array.isArray(payload) ? null : (payload.meta ?? null);
     const raw  = Array.isArray(payload) ? payload : payload.medicamentos;
@@ -907,7 +912,12 @@ class CerrarFichaCommand {
 
   execute() {
     this._fichaView.close();
-    if (location.hash.startsWith('#med-')) history.back();
+    if (history.state?.directo) {
+      // Entrada creada por un enlace directo: volver atrás saldría de la app
+      history.replaceState(null, '', location.pathname + location.search);
+    } else if (location.hash.startsWith('#med-')) {
+      history.back();
+    }
   }
 }
 
@@ -1426,12 +1436,12 @@ class FichaBuilder {
 // ── js/presentation/FichaView.js
 // Pure Fabrication (GRASP): abstrae el DOM de la ficha; los Commands no tocan el DOM directamente
 class FichaView {
-  constructor() {
-    this._overlay    = document.getElementById('ficha');
-    this._container  = document.getElementById('ficha-content');
-    this._titleEl    = document.getElementById('ficha-title');
-    this._subtitleEl = document.getElementById('ficha-subtitle');
-    this._riesgoBar  = document.getElementById('riesgo-strip');
+  constructor(dom) {
+    this._overlay    = dom.ficha;
+    this._container  = dom.fichaContent;
+    this._titleEl    = dom.fichaTitle;
+    this._subtitleEl = dom.fichaSubtitle;
+    this._riesgoBar  = dom.riesgoStrip;
     this._modo      = 'clinico';
   }
 
@@ -1479,6 +1489,11 @@ class FichaView {
   }
 
   navigateTo(id) {
+    // Si la página ya se abrió con #id (enlace directo) se reutiliza esa entrada
+    if (location.hash === '#' + id) {
+      history.replaceState({ view: 'ficha', id, directo: true }, '', '#' + id);
+      return;
+    }
     history.pushState({ view: 'ficha', id }, '', '#' + id);
   }
 }
@@ -1648,7 +1663,8 @@ class AppController {
   _currentTab = 'inicio';
   _currentFichaId = null;
 
-  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository }) {
+  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository, dom }) {
+    this._dom        = dom;
     this._abrir      = abrirCmd;
     this._buscar     = buscarCmd;
     this._cerrar     = cerrarCmd;
@@ -1666,33 +1682,41 @@ class AppController {
     this._bindConectividad();
   }
 
+  // Deep link: si la URL trae #<id> de un medicamento existente, abre su ficha
+  abrirDesdeHash() {
+    const id = location.hash.slice(1);
+    if (!id || !this._repository.getById(id)) return;
+    this._currentFichaId = id;
+    this._abrir.execute(id);
+  }
+
   showTab(name) {
     this._currentTab = name;
-    document.querySelectorAll('.tab-btn').forEach(b => {
+    this._dom.tabBotones().forEach(b => {
       b.classList.toggle('active', b.dataset.tab === name);
     });
-    document.querySelectorAll('.tab-panel').forEach(p => {
+    this._dom.tabPaneles().forEach(p => {
       p.classList.toggle('hidden', p.id !== 'tab-' + name);
     });
     window.scrollTo(0, 0);
     if (name === 'inicio') {
-      setTimeout(() => document.getElementById('search').focus(), 50);
+      setTimeout(() => this._dom.search.focus(), 50);
     } else {
-      document.getElementById('header-search-wrap').classList.remove('visible');
+      this._dom.headerSearchWrap.classList.remove('visible');
     }
   }
 
   _bindTabNavigation() {
-    document.querySelector('.tab-nav').addEventListener('click', e => {
+    this._dom.tabNav.addEventListener('click', e => {
       const btn = e.target.closest('.tab-btn');
       if (btn) this.showTab(btn.dataset.tab);
     });
   }
 
   _bindBusqueda() {
-    const mainSearch   = document.getElementById('search');
-    const headerSearch = document.getElementById('header-search');
-    const headerWrap   = document.getElementById('header-search-wrap');
+    const mainSearch   = this._dom.search;
+    const headerSearch = this._dom.headerSearch;
+    const headerWrap   = this._dom.headerSearchWrap;
 
     mainSearch.addEventListener('input', e => {
       headerSearch.value = e.target.value;
@@ -1712,7 +1736,7 @@ class AppController {
   }
 
   _bindResultados() {
-    const container = document.getElementById('results');
+    const container = this._dom.results;
     container.addEventListener('click',   e => this._handleResultadosClick(e));
     container.addEventListener('keydown', e => this._handleResultadosKeydown(e));
   }
@@ -1748,8 +1772,8 @@ class AppController {
   }
 
   _bindFicha() {
-    document.getElementById('back-btn').addEventListener('click', () => this._cerrar.execute());
-    const fichaContent = document.getElementById('ficha-content');
+    this._dom.backBtn.addEventListener('click', () => this._cerrar.execute());
+    const fichaContent = this._dom.fichaContent;
     fichaContent.addEventListener('click', e => this._handleFichaClick(e));
   }
 
@@ -1779,7 +1803,18 @@ class AppController {
 
   _bindNavegacion() {
     window.addEventListener('popstate', e => {
-      if (!e.state || e.state.view !== 'ficha') this._fichaView.close();
+      if (e.state?.view === 'ficha' && e.state.id) {
+        // Adelante/atrás hacia una ficha: se reabre sin registrar otra entrada de historial
+        const m = this._repository.getById(e.state.id);
+        if (m) {
+          this._currentFichaId = e.state.id;
+          this._fichaView.renderHeader(m);
+          this._fichaView.renderContent(m);
+          this._fichaView.open();
+        }
+      } else {
+        this._fichaView.close();
+      }
     });
   }
 
@@ -1790,13 +1825,13 @@ class AppController {
       }
       if (e.key === '/' && !e.target.matches('input')) {
         e.preventDefault();
-        document.getElementById('search').focus();
+        this._dom.search.focus();
       }
     });
   }
 
   _bindConectividad() {
-    const badge = document.getElementById('offline-badge');
+    const badge = this._dom.offlineBadge;
     const update = () => {
       badge.classList.toggle('off', !navigator.onLine);
       badge.title = navigator.onLine ? 'Disponible offline' : 'Sin conexión · funcionando';
@@ -1807,39 +1842,93 @@ class AppController {
   }
 }
 
+// ── js/presentation/dom.js
+// Único lugar que conoce los IDs de index.html: si cambia el HTML, se ajusta aquí.
+const IDS = {
+  search:          'search',
+  headerSearch:    'header-search',
+  headerSearchWrap:'header-search-wrap',
+  results:         'results',
+  ficha:           'ficha',
+  fichaContent:    'ficha-content',
+  fichaTitle:      'ficha-title',
+  fichaSubtitle:   'ficha-subtitle',
+  riesgoStrip:     'riesgo-strip',
+  backBtn:         'back-btn',
+  offlineBadge:    'offline-badge',
+  datasetVersion:  'dataset-version',
+};
+
+// Resuelve todos los elementos una sola vez; si falta alguno falla con un mensaje claro
+function resolverDom(root = document) {
+  const dom = {};
+  for (const [nombre, id] of Object.entries(IDS)) {
+    const el = root.getElementById(id);
+    if (!el) throw new Error(`index.html no contiene el elemento #${id}`);
+    dom[nombre] = el;
+  }
+  dom.tabNav    = root.querySelector('.tab-nav');
+  dom.tabBotones = () => root.querySelectorAll('.tab-btn');
+  dom.tabPaneles = () => root.querySelectorAll('.tab-panel');
+  if (!dom.tabNav) throw new Error('index.html no contiene .tab-nav');
+  return dom;
+}
+
 // ── js/app.js
 // Composition Root: única responsabilidad — construir el grafo de dependencias y arrancar
 
+function mostrarError(mensaje) {
+  const contenedor = document.getElementById('results');
+  if (contenedor) contenedor.innerHTML = `<div class="empty-state"><p>${mensaje}</p></div>`;
+}
+
+// Contrato con build_standalone.py: la versión de un solo archivo define
+// window.__STANDALONE_DATA__ con el dataset ya incrustado; la PWA lo pide por red.
+const fuenteIncrustada = window.__STANDALONE_DATA__
+  ? async () => window.__STANDALONE_DATA__
+  : undefined;
+
+let dom, repository, medicamentos;
 try {
-  const repository        = new JsonMedicamentosRepository();
-  const historialRepo     = new LocalStorageHistorialRepo();
-  const busquedaService   = new BusquedaService();
-  const fichaView         = new FichaView();
-  const resultadosRenderer = new ResultadosRenderer(document.getElementById('results'));
+  dom        = resolverDom();
+  repository = new JsonMedicamentosRepository(fuenteIncrustada);
+  medicamentos = await repository.load();
+} catch (err) {
+  console.error('[FichaRx] No se pudieron cargar los datos:', err);
+  mostrarError('No se pudieron cargar los datos del manual. Revisa tu conexión y refresca la página.');
+}
 
-  const medicamentos = await repository.load();
-  const { meta } = repository;
-  if (meta) {
-    document.getElementById('dataset-version').textContent =
-      `${meta.manual} v${meta.version} · datos del ${meta.generado}`;
+if (medicamentos) {
+  try {
+    const historialRepo     = new LocalStorageHistorialRepo();
+    const busquedaService   = new BusquedaService();
+    const fichaView         = new FichaView(dom);
+    const resultadosRenderer = new ResultadosRenderer(dom.results);
+
+    busquedaService.indexar(medicamentos);
+    const { meta } = repository;
+    if (meta) {
+      dom.datasetVersion.textContent = `${meta.manual} v${meta.version} · datos del ${meta.generado}`;
+    }
+
+    const abrirCmd  = new AbrirFichaCommand({ repository, historialRepo, fichaView });
+    const buscarCmd = new BuscarCommand({ busquedaService, repository, historialRepo, resultadosRenderer });
+    const cerrarCmd = new CerrarFichaCommand({ fichaView });
+
+    const controller = new AppController({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository, dom });
+    controller.bindEvents();
+    buscarCmd.execute('');
+    controller.abrirDesdeHash();   // enlace directo: index.html#med-xxxxxxxxxx
+  } catch (err) {
+    console.error('[FichaRx] Error iniciando la interfaz:', err);
+    mostrarError('Error iniciando la aplicación. Refresca la página; si persiste, avisa al equipo.');
   }
-  busquedaService.indexar(medicamentos);
-
-  const abrirCmd  = new AbrirFichaCommand({ repository, historialRepo, fichaView });
-  const buscarCmd = new BuscarCommand({ busquedaService, repository, historialRepo, resultadosRenderer });
-  const cerrarCmd = new CerrarFichaCommand({ fichaView });
-
-  const controller = new AppController({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository });
-  controller.bindEvents();
-  buscarCmd.execute('');
 
   if ('serviceWorker' in navigator) {
     // Sin recarga automática: una actualización se aplica en la siguiente visita
-    try { await navigator.serviceWorker.register('sw.js'); } catch { /* offline-first — fallo silencioso */ }
+    try { await navigator.serviceWorker.register('sw.js'); }
+    catch (err) { console.warn('[FichaRx] Service Worker no disponible:', err); }
   }
-} catch {
-  document.getElementById('results').innerHTML =
-    '<div class="empty-state"><p>Error cargando el manual. Refresca la página.</p></div>';
 }
 </script>
 </body>

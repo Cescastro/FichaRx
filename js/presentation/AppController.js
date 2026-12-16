@@ -5,7 +5,8 @@ export class AppController {
   _currentTab = 'inicio';
   _currentFichaId = null;
 
-  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository }) {
+  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository, dom }) {
+    this._dom        = dom;
     this._abrir      = abrirCmd;
     this._buscar     = buscarCmd;
     this._cerrar     = cerrarCmd;
@@ -23,33 +24,41 @@ export class AppController {
     this._bindConectividad();
   }
 
+  // Deep link: si la URL trae #<id> de un medicamento existente, abre su ficha
+  abrirDesdeHash() {
+    const id = location.hash.slice(1);
+    if (!id || !this._repository.getById(id)) return;
+    this._currentFichaId = id;
+    this._abrir.execute(id);
+  }
+
   showTab(name) {
     this._currentTab = name;
-    document.querySelectorAll('.tab-btn').forEach(b => {
+    this._dom.tabBotones().forEach(b => {
       b.classList.toggle('active', b.dataset.tab === name);
     });
-    document.querySelectorAll('.tab-panel').forEach(p => {
+    this._dom.tabPaneles().forEach(p => {
       p.classList.toggle('hidden', p.id !== 'tab-' + name);
     });
     window.scrollTo(0, 0);
     if (name === 'inicio') {
-      setTimeout(() => document.getElementById('search').focus(), 50);
+      setTimeout(() => this._dom.search.focus(), 50);
     } else {
-      document.getElementById('header-search-wrap').classList.remove('visible');
+      this._dom.headerSearchWrap.classList.remove('visible');
     }
   }
 
   _bindTabNavigation() {
-    document.querySelector('.tab-nav').addEventListener('click', e => {
+    this._dom.tabNav.addEventListener('click', e => {
       const btn = e.target.closest('.tab-btn');
       if (btn) this.showTab(btn.dataset.tab);
     });
   }
 
   _bindBusqueda() {
-    const mainSearch   = document.getElementById('search');
-    const headerSearch = document.getElementById('header-search');
-    const headerWrap   = document.getElementById('header-search-wrap');
+    const mainSearch   = this._dom.search;
+    const headerSearch = this._dom.headerSearch;
+    const headerWrap   = this._dom.headerSearchWrap;
 
     mainSearch.addEventListener('input', e => {
       headerSearch.value = e.target.value;
@@ -69,7 +78,7 @@ export class AppController {
   }
 
   _bindResultados() {
-    const container = document.getElementById('results');
+    const container = this._dom.results;
     container.addEventListener('click',   e => this._handleResultadosClick(e));
     container.addEventListener('keydown', e => this._handleResultadosKeydown(e));
   }
@@ -105,8 +114,8 @@ export class AppController {
   }
 
   _bindFicha() {
-    document.getElementById('back-btn').addEventListener('click', () => this._cerrar.execute());
-    const fichaContent = document.getElementById('ficha-content');
+    this._dom.backBtn.addEventListener('click', () => this._cerrar.execute());
+    const fichaContent = this._dom.fichaContent;
     fichaContent.addEventListener('click', e => this._handleFichaClick(e));
   }
 
@@ -136,7 +145,18 @@ export class AppController {
 
   _bindNavegacion() {
     window.addEventListener('popstate', e => {
-      if (!e.state || e.state.view !== 'ficha') this._fichaView.close();
+      if (e.state?.view === 'ficha' && e.state.id) {
+        // Adelante/atrás hacia una ficha: se reabre sin registrar otra entrada de historial
+        const m = this._repository.getById(e.state.id);
+        if (m) {
+          this._currentFichaId = e.state.id;
+          this._fichaView.renderHeader(m);
+          this._fichaView.renderContent(m);
+          this._fichaView.open();
+        }
+      } else {
+        this._fichaView.close();
+      }
     });
   }
 
@@ -147,13 +167,13 @@ export class AppController {
       }
       if (e.key === '/' && !e.target.matches('input')) {
         e.preventDefault();
-        document.getElementById('search').focus();
+        this._dom.search.focus();
       }
     });
   }
 
   _bindConectividad() {
-    const badge = document.getElementById('offline-badge');
+    const badge = this._dom.offlineBadge;
     const update = () => {
       badge.classList.toggle('off', !navigator.onLine);
       badge.title = navigator.onLine ? 'Disponible offline' : 'Sin conexión · funcionando';

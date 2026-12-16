@@ -1,6 +1,6 @@
 // Service Worker — FichaRx · Manual de medicamentos FO-SF-20
 // <build:assets> — generado por scripts/build_sw.py; no editar a mano
-const CACHE_NAME = 'fichaRx-4ac7c7c98e';
+const CACHE_NAME = 'fichaRx-0e486c7350';
 const ASSETS = [
   './',
   'index.html',
@@ -22,6 +22,7 @@ const ASSETS = [
   'js/presentation/FichaView.js',
   'js/presentation/ResultadosRenderer.js',
   'js/presentation/SectionFactory.js',
+  'js/presentation/dom.js',
   'js/presentation/sections/AltoRiesgoSection.js',
   'js/presentation/sections/ClinicoSection.js',
   'js/presentation/sections/FuentesSection.js',

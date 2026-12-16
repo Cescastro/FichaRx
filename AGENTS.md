@@ -47,6 +47,7 @@ Para agregar una sección: clase en `sections/` → registro en `SectionFactory.
 `dataset_final.json`, `dataset_report.txt` y `prototipo_standalone.html` se generan con scripts:
 - Cambios en los datos o en el ETL: `python3 scripts/build_dataset.py` (regenera JSON y reporte), luego `build_sw.py` y `build_standalone.py`.
 - Cambios en HTML, CSS, JS o logo: `python3 scripts/build_sw.py` y `python3 scripts/build_standalone.py`.
+- Pruebas: `node --test tests/*.test.mjs`.
 - `--check` en ambos scripts verifica que `sw.js` y el standalone están al día.
 
 El ETL une hojas por prefijo del nombre y puede asignar datos al medicamento equivocado. Al tocar `merge_all`, compara el JSON antes y después.

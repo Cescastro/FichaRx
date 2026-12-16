@@ -618,6 +618,25 @@ def compute_fuentes(record):
 
 # ── reporte de calidad ─────────────────────────────────────────────────────────
 
+def validar_dataset(records):
+    """Falla antes de escribir si el dataset no cumple lo que la app da por supuesto."""
+    errores, vistos = [], set()
+    for i, r in enumerate(records):
+        etiqueta = r.get("id") or f"#{i}"
+        if not r.get("id"):
+            errores.append(f"{etiqueta}: sin id")
+        elif r["id"] in vistos:
+            errores.append(f"{etiqueta}: id duplicado")
+        vistos.add(r.get("id"))
+        if not (r.get("nombre_generico") or r.get("nombre_base")):
+            errores.append(f"{etiqueta}: sin nombre")
+        for campo in ("presentaciones", "vida_multidosis"):
+            if campo in r and not isinstance(r[campo], list):
+                errores.append(f"{etiqueta}: '{campo}' debe ser una lista")
+    if errores:
+        raise SystemExit("Dataset inválido:\n  " + "\n  ".join(errores[:20]))
+
+
 def build_report(records):
     lines = [
         "=" * 70,
@@ -785,6 +804,7 @@ def main():
         dataset.append(entry)
 
     log(f"Total registros: {len(dataset)}")
+    validar_dataset(dataset)
 
     # Generar y guardar reporte de calidad
     report = build_report(dataset)

@@ -162,6 +162,15 @@ repositorio de datos (`JsonMedicamentosRepository`), el historial
 - **Versión de los datos:** `dataset_final.json` tiene la forma
   `{ meta, medicamentos }`. La pestaña "Acerca de" muestra manual, versión y
   fecha desde `meta`.
+- **Enlaces directos:** `index.html#<id>` abre la ficha de ese medicamento (el id
+  también queda en la URL al abrir una ficha desde la app).
+- **Fuente de datos:** `app.js` inyecta al repositorio una función que devuelve
+  el dataset. En el standalone, esa función lee `window.__STANDALONE_DATA__`
+  (definido por `build_standalone.py`); en la PWA, el repositorio hace `fetch`.
+- **DOM:** `js/presentation/dom.js` es el único lugar que conoce los IDs de
+  `index.html`; si falta alguno, la app lo dice al arrancar.
+- **Errores:** si fallan los datos o la interfaz, se muestra un mensaje distinto
+  y el detalle queda en la consola.
 - **Categorías:** las reglas de acceso rápido (alto riesgo, oncológicos…) viven
   en `js/domain/Categorias.js`.
 
@@ -211,6 +220,7 @@ scripts/
 ├── build_dataset.py       Excel → JSON y reporte
 ├── build_sw.py            Lista de assets y versión de caché de sw.js
 └── build_standalone.py    PWA → standalone
+tests/                     Pruebas con node:test, sin dependencias
 js/
 ├── app.js                 Arranque: crea y conecta los componentes
 ├── domain/                Medicamento y sus reglas
@@ -224,6 +234,10 @@ js/
 **Para agregar una sección a la ficha:** crea la clase en
 `js/presentation/sections/`, regístrala en `SectionFactory.js`, inclúyela en
 `FichaBuilder.js` y ejecuta `python3 scripts/build_sw.py` para que entre en `ASSETS`.
+
+**Pruebas:** `node --test tests/*.test.mjs` (requiere Node; no es parte de la app).
+`build_dataset.py` además valida el dataset (ids únicos, nombre, tipos) antes de
+escribirlo.
 
 **Al cambiar CSS, JS, imágenes o datos:** ejecuta `python3 scripts/build_sw.py`.
 Esos archivos se sirven primero desde la caché y, sin regenerar `CACHE_NAME`, los
