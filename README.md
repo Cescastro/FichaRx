@@ -12,8 +12,9 @@ estabilidad, diluciones, administración oral, multidosis y alto riesgo, entre o
 
 ### Opción A: un solo archivo
 
-Descarga `prototipo_standalone.html` y ábrelo con doble clic en Chrome. Incluye
-la app completa y los datos, sin servidor ni internet. No se puede instalar como app.
+Descarga `prototipo_standalone.html` y ábrelo con doble clic en el navegador.
+Incluye la app completa (HTML, CSS, JS, logo y datos), sin servidor ni internet.
+Se quita el manifiesto y el Service Worker no puede registrarse desde `file://`, así que no se puede instalar como app.
 
 ### Opción B: PWA instalable
 
@@ -127,12 +128,73 @@ Si cambia el nombre del Excel o el orden de sus hojas, ajusta las rutas en el
 script. Los `id` (`med-0001`…) siguen el orden alfabético, por lo que pueden
 cambiar al agregar o quitar medicamentos.
 
+## Arquitectura
+
+Dos entregables que comparten datos y lógica de interfaz:
+
+| Archivo | Rol |
+| --- | --- |
+| `index.html` | Entrada de la PWA. Carga `js/app.js` como módulo ES y `dataset_final.json` con `fetch` |
+| `prototipo_standalone.html` | Un solo archivo generado desde `index.html`. No se edita a mano |
+| `dataset_final.json` | 846 medicamentos consolidados desde el Excel (generado) |
+| `sw.js` | Service Worker: cachea los assets para uso sin conexión |
+| `manifest.webmanifest` | Nombre, íconos y colores de la app instalada |
+
+El código JS sigue capas: `js/app.js` es la raíz de composición. Construye el
+repositorio de datos (`JsonMedicamentosRepository`), el historial
+(`LocalStorageHistorialRepo`), el `BusquedaService` y los comandos
+(`BuscarCommand`, `AbrirFichaCommand`, `CerrarFichaCommand`), los conecta con
+`AppController` y `FichaView`, y registra el Service Worker.
+
+- **Carga de datos:** `JsonMedicamentosRepository.load()` usa
+  `window.__STANDALONE_DATA__` si existe (versión standalone) y, si no, hace
+  `fetch('dataset_final.json')`.
+- **Búsqueda:** `BusquedaService` indexa en memoria los nombres normalizados
+  (sin acentos ni mayúsculas) y puntúa cada medicamento por token: más puntos si
+  el nombre empieza por el término o lo contiene al inicio de una palabra. Exige
+  que todos los tokens coincidan y devuelve hasta 40 resultados.
+- **Ficha:** `FichaBuilder` arma las secciones (`js/presentation/sections/`) a
+  través de `SectionFactory`: alto riesgo, presentaciones, multidosis, horario
+  VO, UCI/UCE, clínico, paciente y fuentes.
+- **Offline:** `sw.js` precachea la lista `ASSETS`. Las navegaciones y los
+  `.json` usan red primero (con caché como respaldo sin conexión); CSS, JS e
+  imágenes usan caché primero.
+
+## Flujo de datos
+
+```text
+FO-SF-20 ... V8 (1).xlsx
+        │  scripts/build_dataset.py   (lee el .xlsx como zip/XML, solo biblioteca estándar)
+        ▼
+dataset_final.json  +  dataset_report.txt
+        │  scripts/build_standalone.py   (llamado al final de build_dataset.py)
+        ▼
+prototipo_standalone.html   (index.html + CSS + JS + logo + datos incrustados)
+```
+
+1. `build_dataset.py` lee 7 hojas del Excel, las fusiona por nombre normalizado
+   (`merge_all`), ordena alfabéticamente, asigna `id` y escribe
+   `dataset_final.json` y `dataset_report.txt`. Con `--dry-run` solo escribe el
+   reporte.
+2. Después de escribir el JSON, `build_dataset.py` invoca `build_standalone()`.
+3. `build_standalone.py` también se puede ejecutar solo. Parte de `index.html`,
+   incrusta el CSS, el logo en base64 y el dataset (`window.__STANDALONE_DATA__`),
+   y concatena los módulos JS en orden de dependencias, sin `import`/`export`.
+   Falla si dos módulos declaran el mismo nombre de nivel superior.
+4. La app lee los datos: la PWA desde el JSON; el standalone desde los datos
+   incrustados.
+
 ## Desarrollo
 
 HTML, CSS y JavaScript sin framework, con módulos ES nativos.
 
 ```text
 index.html                 Entrada de la PWA
+dataset_final.json         Datos que carga la app (generado)
+dataset_report.txt         Reporte de calidad del dataset (generado)
+FO-SF-20 GUIA ... V8.xlsx  Fuente de los datos
+img/RxLogo.png             Logo e ícono de instalación
+CLAUDE.md, AGENTS.md       Guías para agentes de IA
 sw.js                      Service Worker (caché offline)
 manifest.webmanifest       Nombre, íconos y colores de la app instalada
 css/styles.css             Estilos
@@ -166,5 +228,6 @@ con `python3 scripts/build_standalone.py`. No la edites a mano.
 
 ## Fuera de alcance
 
-El prototipo no incluye backend, autenticación ni base de datos. Quedan para la
-fase de MVP.
+El prototipo no incluye backend, autenticación, ETL en servidor ni base de datos.
+Quedan para la fase de MVP. Tampoco hay sistema de build, gestor de paquetes,
+framework ni bundler: no se agregan a menos que se pida expresamente.
