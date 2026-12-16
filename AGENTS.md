@@ -61,7 +61,7 @@ const CACHE_NAME = 'fichaRx-v9';
 Si no se hace, los usuarios verán la versión anterior indefinidamente.
 
 ### 3. Clave de localStorage (nombre legacy)
-El historial usa la clave `medicheck_historial` (de una marca anterior). **No cambiar esta clave** sin migrar datos existentes de usuarios.
+El historial guarda ids estables de medicamento (no posiciones) en la clave `fichaRx_historial_v2`; la clave anterior `medicheck_historial` se elimina al arrancar. Los ids salen de un hash de la clave del medicamento en `build_dataset.py`: no los regeneres con otro esquema sin migrar el historial.
 
 ### 4. Schema del dataset — campos opcionales
 No todos los medicamentos tienen todos los campos. Los garantizados son `id`, `nombre_generico`, `nombre_base`, `principio_activo`, `clave` y `fuentes`. Los demás son opcionales:
