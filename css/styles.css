@@ -2,11 +2,12 @@
   --teal-50: #EAF3FF; --teal-100: #BDD9FF; --teal-600: #2D8CFF; --teal-700: #0A3DCC; --teal-900: #062299;
   --coral-50: #fff7ed; --coral-100: #ffedd5; --coral-600: #ea580c; --coral-700: #c2410c; --coral-900: #7c2d12;
   --purple-50: #faf5ff; --purple-100: #f3e8ff; --purple-600: #9333ea; --purple-700: #7e22ce;
-  --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-600: #d97706; --amber-700: #b45309;
-  --red-50: #fef2f2; --red-100: #fee2e2; --red-600: #dc2626; --red-700: #b91c1c;
+  --amber-50: #fffbeb; --amber-100: #fef3c7; --amber-600: #d97706; --amber-700: #b45309; --amber-900: #78350f;
+  --red-50: #fef2f2; --red-100: #fee2e2; --red-600: #dc2626; --red-700: #b91c1c; --red-900: #7f1d1d;
   --gray-50: #f9fafb; --gray-100: #f3f4f6; --gray-200: #e5e7eb; --gray-300: #d1d5db;
   --gray-400: #9ca3af; --gray-500: #6b7280; --gray-600: #4b5563; --gray-700: #374151;
   --gray-800: #1f2937; --gray-900: #111827;
+  --accent-text: var(--teal-700);   /* azul para texto sobre superficies; se aclara en modo oscuro */
   --bg: var(--gray-50); --surface: #ffffff; --text: var(--gray-900); --text-muted: var(--gray-600);
   --border: var(--gray-200); --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.05);
   color-scheme: light;
@@ -17,6 +18,7 @@
     --gray-50: #1a1d23; --gray-100: #21252c; --gray-200: #2e333d; --gray-300: #3a4049;
     --gray-400: #5b6270; --gray-500: #7d8590; --gray-600: #9aa1ac; --gray-700: #c2c7cf;
     --gray-800: #dde0e4; --gray-900: #f2f3f5;
+    --accent-text: #7db4ff;
     --bg: #101317; --surface: #20242b;
     --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 2px 8px -1px rgb(0 0 0 / 0.35);
     color-scheme: dark;
@@ -110,7 +112,7 @@ header {
   padding: 20px 22px; margin-bottom: 12px;
 }
 .about-section-title {
-  font-size: 13px; font-weight: 600; color: var(--teal-700);
+  font-size: 13px; font-weight: 600; color: var(--accent-text);
   text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px;
   display: flex; align-items: center; gap: 8px;
 }
@@ -132,7 +134,7 @@ header {
 .install-platform:first-of-type { margin-top: 8px; }
 .install-platform-label {
   font-size: 12px; font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.05em; color: var(--teal-700); margin-bottom: 10px;
+  letter-spacing: 0.05em; color: var(--accent-text); margin-bottom: 10px;
 }
 .install-steps { padding-left: 20px; margin: 0; }
 .install-steps li {
@@ -313,6 +315,14 @@ header {
 .alert-riesgo strong { color: var(--red-700); }
 .alert-info { background: var(--amber-50); border: 1px solid var(--amber-100); color: var(--amber-900); }
 .alert-info svg { color: var(--amber-600); }
+/* Modo oscuro: los avisos usan fondo tenue y texto claro (antes quedaba texto claro sobre rosa) */
+@media (prefers-color-scheme: dark) {
+  .alert-riesgo { background: #3a1a1d; border-color: #7f2a30; color: #fecaca; }
+  .alert-riesgo svg { color: #f87171; }
+  .alert-riesgo strong { color: #fca5a5; }
+  .alert-info { background: #3a2d10; border-color: #6b4f12; color: #fde68a; }
+  .alert-info svg { color: #fbbf24; }
+}
 
 .section {
   background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
@@ -365,7 +375,7 @@ header {
 .uci-table tr:last-child td { border-bottom: none; }
 .subsection { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 .subsection:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
-.subsection-title { font-size: 12px; font-weight: 600; color: var(--teal-700); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+.subsection-title { font-size: 12px; font-weight: 600; color: var(--accent-text); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
 
 .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {

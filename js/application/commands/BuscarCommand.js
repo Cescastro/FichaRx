@@ -55,7 +55,7 @@ export class BuscarCommand {
   }
 
   _renderConQuery(query) {
-    const resultados = this._busquedaService.buscar(query);
+    const { items: resultados, total } = this._busquedaService.buscar(query);
     if (!resultados.length) {
       this._resultadosRenderer.renderSinResultados(query);
       return;
@@ -64,7 +64,7 @@ export class BuscarCommand {
       id: r.id,
       medicamento: this._repository.getById(r.id),
     }));
-    this._resultadosRenderer.renderResultados(conMedicamento, query);
+    this._resultadosRenderer.renderResultados(conMedicamento, query, total);
   }
 
   _hidratarHistorial(historial) {

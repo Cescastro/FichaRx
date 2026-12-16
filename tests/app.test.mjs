@@ -62,13 +62,15 @@ test('búsqueda: tolera acentos y mayúsculas, exige todos los tokens, máx. 40'
   const meds = await repo.load();
   const svc = new BusquedaService();
   svc.indexar(meds);
-  const res = svc.buscar('paracetamol');
+  const { items: res } = svc.buscar('paracetamol');
   assert.ok(res.length > 0);
   assert.match(repo.getById(res[0].id).nombre, /PARACETAMOL/i);
-  assert.deepEqual(svc.buscar('PARACETAMOL').map(r => r.id), res.map(r => r.id));
-  assert.deepEqual(svc.buscar(''), []);
-  assert.deepEqual(svc.buscar('paracetamol zzzzinexistente'), []);
-  assert.ok(svc.buscar('a').length <= 40);
+  assert.deepEqual(svc.buscar('PARACETAMOL').items.map(r => r.id), res.map(r => r.id));
+  assert.deepEqual(svc.buscar('').items, []);
+  assert.equal(svc.buscar('paracetamol zzzzinexistente').total, 0);
+  const amplia = svc.buscar('a');
+  assert.equal(amplia.items.length, 40);
+  assert.ok(amplia.total > 40, 'total debe reflejar las coincidencias reales, no el tope');
 });
 
 test('categorías: alto riesgo coincide con el flag del dataset', async () => {

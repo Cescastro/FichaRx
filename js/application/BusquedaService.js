@@ -13,16 +13,18 @@ export class BusquedaService {
     }));
   }
 
-  buscar(query) {
+  // Devuelve { items, total }: items está limitado a `limite`; total es el número real de coincidencias
+  buscar(query, limite = 40) {
     const q = normalizar(query);
-    if (!q) return [];
+    if (!q) return { items: [], total: 0 };
     const tokens = q.split(/\s+/).filter(Boolean);
     const resultados = [];
     for (const entry of this._indice) {
       const score = this._puntuar(entry.haystack, q, tokens);
       if (score > 0) resultados.push({ id: entry.id, score });
     }
-    return resultados.sort((a, b) => b.score - a.score).slice(0, 40);
+    resultados.sort((a, b) => b.score - a.score);
+    return { items: resultados.slice(0, limite), total: resultados.length };
   }
 
   // Compose Method: un paso del algoritmo de puntuación por token

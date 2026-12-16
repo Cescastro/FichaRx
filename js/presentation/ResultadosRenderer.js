@@ -89,10 +89,13 @@ export class ResultadosRenderer {
       </div>`;
   }
 
-  renderResultados(resultadosConMed, query) {
+  renderResultados(resultadosConMed, query, total = resultadosConMed.length) {
     const { length } = resultadosConMed;
+    const conteo = total > length
+      ? `Mostrando ${length} de ${total} resultados · escribe más para acotar`
+      : `${length} resultado${length !== 1 ? 's' : ''}`;
     let html = `<div class="stats">
-      <span>${length} resultado${length !== 1 ? 's' : ''}</span>
+      <span>${conteo}</span>
       <span>Toca para ver la ficha</span>
     </div>`;
     for (const { medicamento, id } of resultadosConMed) {
