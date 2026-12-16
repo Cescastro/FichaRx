@@ -156,9 +156,14 @@ repositorio de datos (`JsonMedicamentosRepository`), el historial
 - **Ficha:** `FichaBuilder` arma las secciones (`js/presentation/sections/`) a
   través de `SectionFactory`: alto riesgo, presentaciones, multidosis, horario
   VO, UCI/UCE, clínico, paciente y fuentes.
-- **Offline:** `sw.js` precachea la lista `ASSETS`. Las navegaciones y los
-  `.json` usan red primero (con caché como respaldo sin conexión); CSS, JS e
-  imágenes usan caché primero.
+- **Offline:** `sw.js` precachea la lista `ASSETS`, que genera `build_sw.py`.
+  Las navegaciones y los `.json` usan red primero (4 s de plazo; después usan la
+  caché); CSS, JS e imágenes usan caché primero.
+- **Versión de los datos:** `dataset_final.json` tiene la forma
+  `{ meta, medicamentos }`. La pestaña "Acerca de" muestra manual, versión y
+  fecha desde `meta`.
+- **Categorías:** las reglas de acceso rápido (alto riesgo, oncológicos…) viven
+  en `js/domain/Categorias.js`.
 
 ## Flujo de datos
 
@@ -167,17 +172,20 @@ FO-SF-20 ... V8 (1).xlsx
         │  scripts/build_dataset.py   (lee el .xlsx como zip/XML, solo biblioteca estándar)
         ▼
 dataset_final.json  +  dataset_report.txt
-        │  scripts/build_standalone.py   (llamado al final de build_dataset.py)
+        │  scripts/build_sw.py           (lista ASSETS y CACHE_NAME de sw.js)
+        │  scripts/build_standalone.py
         ▼
-prototipo_standalone.html   (index.html + CSS + JS + logo + datos incrustados)
+sw.js  +  prototipo_standalone.html   (index.html + CSS + JS + logo + datos incrustados)
 ```
 
 1. `build_dataset.py` lee 7 hojas del Excel, las fusiona por nombre normalizado
    (`merge_all`), ordena alfabéticamente, asigna `id` y escribe
    `dataset_final.json` y `dataset_report.txt`. Con `--dry-run` solo escribe el
    reporte.
-2. Después de escribir el JSON, `build_dataset.py` invoca `build_standalone()`.
-3. `build_standalone.py` también se puede ejecutar solo. Parte de `index.html`,
+2. `build_sw.py` reescribe el bloque `ASSETS`/`CACHE_NAME` de `sw.js`. El nombre
+   de la caché lleva un hash del contenido de los assets, así que cambia solo
+   cuando cambia algún archivo.
+3. `build_standalone.py` parte de `index.html`,
    incrusta el CSS, el logo en base64 y el dataset (`window.__STANDALONE_DATA__`),
    y concatena los módulos JS en orden de dependencias, sin `import`/`export`.
    Falla si dos módulos declaran el mismo nombre de nivel superior.
@@ -200,7 +208,8 @@ manifest.webmanifest       Nombre, íconos y colores de la app instalada
 css/styles.css             Estilos
 prototipo_standalone.html  Versión de un solo archivo (generada)
 scripts/
-├── build_dataset.py       Excel → JSON y standalone
+├── build_dataset.py       Excel → JSON y reporte
+├── build_sw.py            Lista de assets y versión de caché de sw.js
 └── build_standalone.py    PWA → standalone
 js/
 ├── app.js                 Arranque: crea y conecta los componentes
@@ -214,14 +223,15 @@ js/
 
 **Para agregar una sección a la ficha:** crea la clase en
 `js/presentation/sections/`, regístrala en `SectionFactory.js`, inclúyela en
-`FichaBuilder.js` y agrega el archivo a `ASSETS` en `sw.js`.
+`FichaBuilder.js` y ejecuta `python3 scripts/build_sw.py` para que entre en `ASSETS`.
 
-**Al cambiar CSS, JS o imágenes:** incrementa `CACHE_NAME` en `sw.js`. Esos
-archivos se sirven primero desde la caché y, sin ese cambio, los usuarios
-seguirían viendo la versión anterior.
+**Al cambiar CSS, JS, imágenes o datos:** ejecuta `python3 scripts/build_sw.py`.
+Esos archivos se sirven primero desde la caché y, sin regenerar `CACHE_NAME`, los
+usuarios seguirían viendo la versión anterior.
 
-**Al cambiar cualquier parte de la app:** regenera la versión de un solo archivo
-con `python3 scripts/build_standalone.py`. No la edites a mano.
+**Al cambiar cualquier parte de la app:** regenera también la versión de un solo
+archivo con `python3 scripts/build_standalone.py`. No la edites a mano. Ambos
+scripts aceptan `--check` para comprobar que los generados están al día.
 
 ## Fuera de alcance
 

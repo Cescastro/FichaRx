@@ -1,12 +1,7 @@
+import { CATEGORIAS } from '../../domain/Categorias.js';
+
 // Command (GoF): encapsula la acción "buscar y mostrar resultados"
 // Compose Method + SLAP: execute() delega a pasos nombrados al mismo nivel
-const CATEGORIAS = {
-  alto_riesgo:   { label: 'Alto riesgo',   test: m => m.esAltoRiesgo },
-  oncologico:    { label: 'Oncológicos',   test: m => m.esOncologico },
-  fotosensible:  { label: 'Fotosensibles', test: m => m.esFotosensible },
-  multidosis:    { label: 'Multidosis',    test: m => m.esMultidosis },
-};
-
 export class BuscarCommand {
   _categoriaCounts = null;
 

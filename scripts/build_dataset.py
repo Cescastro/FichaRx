@@ -9,18 +9,21 @@ Lee las 7 hojas del Excel, consolida por principio activo y emite:
 Uso:
   python scripts/build_dataset.py
   python scripts/build_dataset.py --dry-run   # solo reporte, no escribe JSON
+
+Tras regenerar el JSON, ejecuta build_sw.py y build_standalone.py.
 """
 
 import zipfile, xml.etree.ElementTree as ET, json, re, unicodedata, sys, argparse, hashlib
+from datetime import date
 from pathlib import Path
 from collections import defaultdict
 
-from build_standalone import build as build_standalone
 
 # ── rutas ──────────────────────────────────────────────────────────────────────
 ROOT      = Path(__file__).resolve().parent.parent
 EXCEL     = ROOT / "FO-SF-20 GUIA DE ESTABILIDAD MANEJO MEDICAMENTOS V8 (1).xlsx"
 OUT_JSON  = ROOT / "dataset_final.json"
+MANUAL_VERSION = "8.1"   # versión del manual FO-SF-20 de la que sale el Excel
 OUT_REPORT = ROOT / "dataset_report.txt"
 
 NS = {"w": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
@@ -790,11 +793,19 @@ def main():
 
     if not args.dry_run:
         OUT_JSON.write_text(
-            json.dumps(dataset, ensure_ascii=False, indent=2),
+            json.dumps({
+                "meta": {
+                    "manual": "FO-SF-20",
+                    "version": MANUAL_VERSION,
+                    "generado": date.today().isoformat(),
+                    "total": len(dataset),
+                },
+                "medicamentos": dataset,
+            }, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
         log(f"Dataset escrito en: {OUT_JSON.name}  ({OUT_JSON.stat().st_size // 1024} KB)")
-        log(f"Standalone escrito en: {build_standalone().name}")
+        log("Siguiente paso: python3 scripts/build_sw.py && python3 scripts/build_standalone.py")
     else:
         log("(--dry-run activo: JSON no sobreescrito)")
 

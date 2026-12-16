@@ -35,7 +35,7 @@ js/presentation/      ← AppController (eventos), FichaView, FichaBuilder, resu
 js/utils/             ← html.js (escapeHtml), normalizer.js (normalizar)
 ```
 
-Para agregar una sección: clase en `sections/` → registro en `SectionFactory.js` → paso en `FichaBuilder.js` → ruta en `ASSETS` de `sw.js`.
+Para agregar una sección: clase en `sections/` → registro en `SectionFactory.js` → paso en `FichaBuilder.js` → `python3 scripts/build_sw.py` (genera `ASSETS`).
 
 ### CSS
 
@@ -45,20 +45,14 @@ Para agregar una sección: clase en `sections/` → registro en `SectionFactory.
 
 ### 1. No editar archivos generados
 `dataset_final.json`, `dataset_report.txt` y `prototipo_standalone.html` se generan con scripts:
-- Cambios en los datos o en el ETL: `python3 scripts/build_dataset.py` (regenera los tres).
-- Cambios en HTML, CSS, JS o logo: `python3 scripts/build_standalone.py`.
+- Cambios en los datos o en el ETL: `python3 scripts/build_dataset.py` (regenera JSON y reporte), luego `build_sw.py` y `build_standalone.py`.
+- Cambios en HTML, CSS, JS o logo: `python3 scripts/build_sw.py` y `python3 scripts/build_standalone.py`.
+- `--check` en ambos scripts verifica que `sw.js` y el standalone están al día.
 
 El ETL une hojas por prefijo del nombre y puede asignar datos al medicamento equivocado. Al tocar `merge_all`, compara el JSON antes y después.
 
 ### 2. Service Worker — bump de versión
-Al modificar cualquier asset cacheado, incrementar el nombre del cache en `sw.js`:
-```js
-// antes:
-const CACHE_NAME = 'fichaRx-v8';
-// después de cambio:
-const CACHE_NAME = 'fichaRx-v9';
-```
-Si no se hace, los usuarios verán la versión anterior indefinidamente.
+`ASSETS` y `CACHE_NAME` de `sw.js` los genera `python3 scripts/build_sw.py` (el nombre lleva un hash del contenido). No los edites a mano. Si no se regenera tras un cambio, los usuarios verán la versión anterior indefinidamente.
 
 ### 3. Clave de localStorage (nombre legacy)
 El historial guarda ids estables de medicamento (no posiciones) en la clave `fichaRx_historial_v2`; la clave anterior `medicheck_historial` se elimina al arrancar. Los ids salen de un hash de la clave del medicamento en `build_dataset.py`: no los regeneres con otro esquema sin migrar el historial.

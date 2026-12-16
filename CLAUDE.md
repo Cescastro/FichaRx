@@ -33,7 +33,7 @@ The search implements accent/case-tolerant fuzzy matching. Drug cards display al
 
 ## Data shape
 
-`dataset_final.json` aggregates: horario VO (302 drugs), multidosis (266), generales (234), oncológicos (114), UCI/UCE (99), alto riesgo (57), profilaxis (14). Drug data is generated from the Excel: run `python3 scripts/build_dataset.py`, which writes **both** `dataset_final.json` and `prototipo_standalone.html`. After changing HTML, CSS or JS, run `python3 scripts/build_standalone.py`.
+`dataset_final.json` aggregates: horario VO (302 drugs), multidosis (266), generales (234), oncológicos (114), UCI/UCE (99), alto riesgo (57), profilaxis (14). Drug data is generated from the Excel: run `python3 scripts/build_dataset.py`, which writes `dataset_final.json` (shape `{meta, medicamentos}`) and `dataset_report.txt`. After changing data, HTML, CSS or JS, run `python3 scripts/build_sw.py` (generates `ASSETS`/`CACHE_NAME` in `sw.js`) and `python3 scripts/build_standalone.py`. Both accept `--check`.
 
 ## What's intentionally out of scope
 

@@ -1,37 +1,48 @@
 // Service Worker — FichaRx · Manual de medicamentos FO-SF-20
-const CACHE_NAME = 'fichaRx-v9';
+// <build:assets> — generado por scripts/build_sw.py; no editar a mano
+const CACHE_NAME = 'fichaRx-4ac7c7c98e';
 const ASSETS = [
   './',
   'index.html',
   'dataset_final.json',
   'manifest.webmanifest',
   'css/styles.css',
+  'img/RxLogo.png',
   'js/app.js',
-  'js/utils/html.js',
-  'js/utils/normalizer.js',
-  'js/domain/Medicamento.js',
-  'js/infrastructure/JsonMedicamentosRepository.js',
-  'js/infrastructure/LocalStorageHistorialRepo.js',
   'js/application/BusquedaService.js',
   'js/application/commands/AbrirFichaCommand.js',
   'js/application/commands/BuscarCommand.js',
   'js/application/commands/CerrarFichaCommand.js',
+  'js/domain/Categorias.js',
+  'js/domain/Medicamento.js',
+  'js/infrastructure/JsonMedicamentosRepository.js',
+  'js/infrastructure/LocalStorageHistorialRepo.js',
   'js/presentation/AppController.js',
   'js/presentation/FichaBuilder.js',
   'js/presentation/FichaView.js',
   'js/presentation/ResultadosRenderer.js',
   'js/presentation/SectionFactory.js',
-  'js/presentation/sections/SectionRenderer.js',
   'js/presentation/sections/AltoRiesgoSection.js',
-  'js/presentation/sections/PresentacionesSection.js',
-  'js/presentation/sections/MultidosisSection.js',
-  'js/presentation/sections/HorarioVoSection.js',
-  'js/presentation/sections/UciUceSection.js',
-  'js/presentation/sections/FuentesSection.js',
   'js/presentation/sections/ClinicoSection.js',
+  'js/presentation/sections/FuentesSection.js',
+  'js/presentation/sections/HorarioVoSection.js',
+  'js/presentation/sections/MultidosisSection.js',
   'js/presentation/sections/PacienteSection.js',
-  'img/RxLogo.png',
+  'js/presentation/sections/PresentacionesSection.js',
+  'js/presentation/sections/SectionRenderer.js',
+  'js/presentation/sections/UciUceSection.js',
+  'js/utils/html.js',
+  'js/utils/normalizer.js',
 ];
+// </build:assets>
+
+// En redes lentas o intermitentes no se espera indefinidamente: pasado el plazo se usa la caché.
+const RED_TIMEOUT_MS = 4000;
+function conTimeout(request, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return fetch(request, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
 
 globalThis.addEventListener('install', (event) => {
   // Sin skipWaiting: la versión nueva se activa cuando se cierran las pestañas abiertas,
@@ -71,7 +82,7 @@ globalThis.addEventListener('fetch', (event) => {
   if (isNavigation || isData) {
     // Network First: contenido fresco; cae a caché solo sin red.
     event.respondWith(
-      fetch(event.request)
+      conTimeout(event.request, RED_TIMEOUT_MS)
         .then((res) => guardar(event.request, res))
         .catch(() =>
           caches.match(event.request).then(

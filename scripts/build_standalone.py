@@ -6,10 +6,11 @@ Incrusta CSS, módulos JS, logo y dataset en un solo archivo que se abre con
 doble clic, sin servidor. Solo usa la biblioteca estándar.
 
 Uso:
-  python scripts/build_standalone.py
+  python scripts/build_standalone.py          # reescribe el standalone
+  python scripts/build_standalone.py --check  # falla si no está al día
 """
 
-import base64, json, re
+import base64, json, re, sys
 from pathlib import Path
 
 ROOT     = Path(__file__).resolve().parent.parent
@@ -56,7 +57,7 @@ def reemplazar(html, buscado, nuevo):
     return html.replace(buscado, nuevo)
 
 
-def build():
+def render():
     html    = (ROOT / "index.html").read_text(encoding="utf-8")
     css     = (ROOT / "css/styles.css").read_text(encoding="utf-8")
     logo    = base64.b64encode((ROOT / "img/RxLogo.png").read_bytes()).decode("ascii")
@@ -77,10 +78,19 @@ def build():
     html = reemplazar(html, "<!DOCTYPE html>\n",
                       "<!DOCTYPE html>\n<!-- Generado por scripts/build_standalone.py. No editar a mano. -->\n")
 
-    OUT_HTML.write_text(html, encoding="utf-8")
+    return html
+
+
+def build():
+    OUT_HTML.write_text(render(), encoding="utf-8")
     return OUT_HTML
 
 
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        if render() != OUT_HTML.read_text(encoding="utf-8"):
+            sys.exit("prototipo_standalone.html está desactualizado: ejecuta python3 scripts/build_standalone.py")
+        print("standalone al día")
+        sys.exit(0)
     out = build()
     print(f"Standalone escrito en: {out.name}  ({out.stat().st_size // 1024} KB)")

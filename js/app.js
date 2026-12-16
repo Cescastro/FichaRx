@@ -17,6 +17,11 @@ try {
   const resultadosRenderer = new ResultadosRenderer(document.getElementById('results'));
 
   const medicamentos = await repository.load();
+  const { meta } = repository;
+  if (meta) {
+    document.getElementById('dataset-version').textContent =
+      `${meta.manual} v${meta.version} · datos del ${meta.generado}`;
+  }
   busquedaService.indexar(medicamentos);
 
   const abrirCmd  = new AbrirFichaCommand({ repository, historialRepo, fichaView });
