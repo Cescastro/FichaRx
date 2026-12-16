@@ -3,12 +3,14 @@
 // Compose Method: bindEvents() es una secuencia de intenciones al mismo nivel
 export class AppController {
   _currentTab = 'inicio';
+  _currentFichaIdx = null;
 
-  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView }) {
-    this._abrir    = abrirCmd;
-    this._buscar   = buscarCmd;
-    this._cerrar   = cerrarCmd;
-    this._fichaView = fichaView;
+  constructor({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository }) {
+    this._abrir      = abrirCmd;
+    this._buscar     = buscarCmd;
+    this._cerrar     = cerrarCmd;
+    this._fichaView  = fichaView;
+    this._repository = repository;
   }
 
   bindEvents() {
@@ -77,8 +79,21 @@ export class AppController {
       this._buscar.limpiarHistorial();
       return;
     }
+    if (e.target.closest('[data-action="clear-categoria"]')) {
+      this._buscar.execute('');
+      return;
+    }
+    const chip = e.target.closest('[data-categoria]');
+    if (chip) {
+      this._buscar.executeCategoria(chip.dataset.categoria);
+      return;
+    }
     const item = e.target.closest('[data-idx]');
-    if (item) this._abrir.execute(Number(item.dataset.idx));
+    if (item) {
+      const idx = Number(item.dataset.idx);
+      this._currentFichaIdx = idx;
+      this._abrir.execute(idx);
+    }
   }
 
   _handleResultadosKeydown(e) {
@@ -86,12 +101,14 @@ export class AppController {
     const item = e.target.closest('[data-idx]');
     if (!item) return;
     e.preventDefault();
-    this._abrir.execute(Number(item.dataset.idx));
+    this._currentFichaIdx = Number(item.dataset.idx);
+    this._abrir.execute(this._currentFichaIdx);
   }
 
   _bindFicha() {
     document.getElementById('back-btn').addEventListener('click', () => this._cerrar.execute());
-    document.getElementById('ficha-content').addEventListener('click', e => this._handleFichaClick(e));
+    const fichaContent = document.getElementById('ficha-content');
+    fichaContent.addEventListener('click', e => this._handleFichaClick(e));
   }
 
   _handleFichaClick(e) {
@@ -101,7 +118,21 @@ export class AppController {
       return;
     }
     const presHead = e.target.closest('[data-toggle="pres"]');
-    if (presHead) presHead.closest('.presentacion-card').classList.toggle('collapsed');
+    if (presHead) {
+      presHead.closest('.presentacion-card').classList.toggle('collapsed');
+      return;
+    }
+    const btn = e.target.closest('.mode-btn');
+    if (!btn) return;
+
+    const modo = btn.dataset.modo;
+    this._fichaView.setModo(modo);
+    if (this._currentFichaIdx === null) return;
+    if (!this._repository) return;
+    const record = this._repository.getByIndex(this._currentFichaIdx);
+    if (record) {
+      this._fichaView.renderContent(record);
+    }
   }
 
   _bindNavegacion() {

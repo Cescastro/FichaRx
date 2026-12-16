@@ -53,11 +53,19 @@
     <input type="search" class="search-box" id="search" placeholder="Buscar medicamento (ej. amiodarona, omeprazol, morfina...)" autofocus autocomplete="off" spellcheck="false">
   </div>
   <div class="search-hint">
-    Escribe el nombre genérico o comercial. Tolera acentos y pequeños errores.
+    Escribe el nombre genérico o comercial. No importan los acentos ni las mayúsculas.
   </div>
 </div>
 
-<main class="results" id="results"></main>
+<main class="results" id="results">
+  <div class="skeleton-list" aria-hidden="true">
+    <div class="skeleton-item"></div>
+    <div class="skeleton-item"></div>
+    <div class="skeleton-item"></div>
+    <div class="skeleton-item"></div>
+    <div class="skeleton-item"></div>
+  </div>
+</main>
 </div><!-- /tab-inicio -->
 
 <!-- PESTAÑA ACERCA DE -->

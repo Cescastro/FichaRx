@@ -1,4 +1,4 @@
-# AGENTS.md — VidaCheck / Manual de Medicamentos FO-SF-20
+# AGENTS.md — FichaRx / Manual de Medicamentos FO-SF-20
 
 > Guía para agentes de IA (Copilot, Cursor, Claude, etc.). Ver [CLAUDE.md](CLAUDE.md) para instrucciones específicas de Claude Code.
 
@@ -26,13 +26,18 @@ Ver [CLAUDE.md § Architecture](CLAUDE.md) para la tabla de archivos clave.
 ### Módulos JS (todos `type="module"`)
 
 ```
-app.js          ← entry point, orquesta todo
-  ├─ search.js  ← normalizar / indexar / buscar (fuzzy, tolerante a acentos)
-  ├─ render.js  ← renderResultados (lista de resultados)
-  ├─ ficha.js   ← abrirFicha / cerrarFicha (overlay detalle)
-  ├─ history.js ← getHistorial / saveHistorial / clearHistorial (localStorage)
-  └─ utils.js   ← escapeHtml
+js/app.js             ← arranque: crea y conecta las dependencias
+js/domain/            ← Medicamento: reglas y campos derivados
+js/application/       ← BusquedaService y comandos (buscar, abrir, cerrar ficha)
+js/infrastructure/    ← carga del JSON e historial en localStorage
+js/presentation/      ← AppController (eventos), FichaView, FichaBuilder, resultados
+  └─ sections/        ← una clase por sección de la ficha
+js/utils/             ← html.js (escapeHtml), normalizer.js (normalizar)
 ```
+
+`js/ficha.js`, `js/history.js`, `js/render.js`, `js/search.js` y `js/utils.js` son de una versión anterior y no se cargan. No los modifiques ni los importes.
+
+Para agregar una sección: clase en `sections/` → registro en `SectionFactory.js` → paso en `FichaBuilder.js` → ruta en `ASSETS` de `sw.js`.
 
 ### CSS
 
@@ -40,45 +45,50 @@ app.js          ← entry point, orquesta todo
 
 ## Reglas críticas para agentes
 
-### 1. Sincronización dual obligatoria
-Cualquier cambio en datos de medicamentos o lógica de UI **debe reflejarse en ambos**:
-- `dataset_final.json` + `prototipo_standalone.html` (datos embebidos)
-- `index.html` + `js/*.js` (versión PWA)
+### 1. No editar archivos generados
+`dataset_final.json`, `dataset_report.txt` y `prototipo_standalone.html` se generan con scripts:
+- Cambios en los datos o en el ETL: `python3 scripts/build_dataset.py` (regenera los tres).
+- Cambios en HTML, CSS, JS o logo: `python3 scripts/build_standalone.py`.
+
+El ETL une hojas por prefijo del nombre y puede asignar datos al medicamento equivocado. Al tocar `merge_all`, compara el JSON antes y después.
 
 ### 2. Service Worker — bump de versión
 Al modificar cualquier asset cacheado, incrementar el nombre del cache en `sw.js`:
 ```js
 // antes:
-const CACHE_NAME = 'manual-fosf20-v2';
+const CACHE_NAME = 'fichaRx-v8';
 // después de cambio:
-const CACHE_NAME = 'manual-fosf20-v3';
+const CACHE_NAME = 'fichaRx-v9';
 ```
 Si no se hace, los usuarios verán la versión anterior indefinidamente.
 
 ### 3. Clave de localStorage (nombre legacy)
-El historial usa la clave `medicheck_historial` (nombre anterior a la re-marca a VidaCheck). **No cambiar esta clave** sin migrar datos existentes de usuarios.
+El historial usa la clave `medicheck_historial` (de una marca anterior). **No cambiar esta clave** sin migrar datos existentes de usuarios.
 
 ### 4. Schema del dataset — campos opcionales
-No todos los medicamentos tienen todos los campos. Los únicos garantizados son `nombre_generico`, `nombre_base`, `clave`. Los demás son opcionales:
+No todos los medicamentos tienen todos los campos. Los garantizados son `id`, `nombre_generico`, `nombre_base`, `principio_activo`, `clave` y `fuentes`. Los demás son opcionales:
 - `presentaciones[]` — solo si hay datos de estabilidad/administración
 - `vida_multidosis[]` — solo si hay datos de multidosis
 - `horario_vo` — solo si hay datos de administración oral
 - `alto_riesgo` (objeto, no booleano) — solo en 57 medicamentos; contiene `pauta_vigilancia`
+- `uci_uce[]` — preparaciones y límites de infusión
+- `clinico` — derivado de `horario_vo` y `alto_riesgo`
+- `paciente` — aún sin datos; el selector Clínico/Paciente aparece solo si existe
 - `fuentes[]` — array con las hojas Excel que aportaron datos
 
 Siempre usar optional chaining (`?.`) al leer campos de presentaciones o subcampos.
 
 ### 5. Fuera de alcance (no agregar)
-Backend, autenticación, base de datos, ETL, bundlers, frameworks JS, dependencias npm. Ver [README.md](README.md) para la lista completa de lo diferido al MVP.
+Backend, autenticación, base de datos, bundlers, frameworks JS, dependencias npm. Ver [README.md](README.md) para la lista completa de lo diferido al MVP.
 
 ## Convenciones de código
 
 - Nombres de funciones y variables en **camelCase español** (ej. `buscar`, `renderResultados`, `abrirFicha`)
 - Sin comentarios que expliquen *qué* hace el código — solo el *por qué* cuando no sea obvio
 - Sin `console.log` de depuración en commits
-- `escapeHtml` de `utils.js` es obligatorio al insertar cualquier dato del dataset en el DOM
+- `escapeHtml` de `js/utils/html.js` es obligatorio al insertar cualquier dato del dataset en el DOM
 
 ## Tests manuales sugeridos
 
 Buscar estos medicamentos para verificar casos representativos:
-`amiodarona` (alto riesgo), `vancomicina`, `morfina`, `acetaminofen`, `cefazolina`, `insulina`
+`amiodarona` (alto riesgo), `vancomicina`, `morfina`, `acetaminofen`, `cefazolina`, `insulina`, `norepinefrina` (UCI/UCE, 8 preparaciones)

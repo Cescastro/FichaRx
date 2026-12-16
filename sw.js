@@ -1,5 +1,5 @@
 // Service Worker — FichaRx · Manual de medicamentos FO-SF-20
-const CACHE_NAME = 'fichaRx-v6';
+const CACHE_NAME = 'fichaRx-v8';
 const ASSETS = [
   './',
   'index.html',
@@ -26,10 +26,11 @@ const ASSETS = [
   'js/presentation/sections/PresentacionesSection.js',
   'js/presentation/sections/MultidosisSection.js',
   'js/presentation/sections/HorarioVoSection.js',
+  'js/presentation/sections/UciUceSection.js',
   'js/presentation/sections/FuentesSection.js',
-  'img/FichaRX_Logo.svg',
+  'js/presentation/sections/ClinicoSection.js',
+  'js/presentation/sections/PacienteSection.js',
   'img/RxLogo.png',
-  'img/fichaRxbanner.png',
 ];
 
 globalThis.addEventListener('install', (event) => {

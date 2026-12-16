@@ -14,6 +14,22 @@ export class Medicamento {
     return subgrupo ? `${grupo_farmacologico} · ${subgrupo}` : grupo_farmacologico;
   }
 
+  get id() {
+    return this.raw.id || null;
+  }
+
+  get principioActivo() {
+    return this.raw.principio_activo || this.raw.nombre_base || this.raw.nombre_generico;
+  }
+
+  get rxcui() {
+    return this.raw.rxcui || null;
+  }
+
+  get atcCode() {
+    return this.raw.atc_code || null;
+  }
+
   get esAltoRiesgo() {
     return Boolean(this.raw.alto_riesgo);
   }
@@ -25,6 +41,14 @@ export class Medicamento {
   get esFotosensible() {
     return (this.raw.presentaciones || [])
       .some(p => p.seguridad?.fotosensibilidad?.toUpperCase() === 'SI');
+  }
+
+  get esMultidosis() {
+    return (this.raw.vida_multidosis || []).length > 0;
+  }
+
+  get tieneInfoPaciente() {
+    return Object.values(this.raw.paciente || {}).some(Boolean);
   }
 
   getTags() {
@@ -46,6 +70,9 @@ export class Medicamento {
     const nombres = [];
     if (this.raw.nombre_generico) nombres.push(this.raw.nombre_generico);
     if (this.raw.nombre_base)     nombres.push(this.raw.nombre_base);
+    if (this.raw.principio_activo) nombres.push(this.raw.principio_activo);
+    if (this.raw.rxcui)            nombres.push(this.raw.rxcui);
+    if (this.raw.atc_code)         nombres.push(this.raw.atc_code);
     (this.raw.presentaciones  || []).forEach(p => p.nombre_comercial && nombres.push(p.nombre_comercial));
     (this.raw.vida_multidosis || []).forEach(v => v.marca && nombres.push(v.marca));
     return nombres;

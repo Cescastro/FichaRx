@@ -23,11 +23,17 @@ try {
   const buscarCmd = new BuscarCommand({ busquedaService, repository, historialRepo, resultadosRenderer });
   const cerrarCmd = new CerrarFichaCommand({ fichaView });
 
-  const controller = new AppController({ abrirCmd, buscarCmd, cerrarCmd, fichaView });
+  const controller = new AppController({ abrirCmd, buscarCmd, cerrarCmd, fichaView, repository });
   controller.bindEvents();
   buscarCmd.execute('');
 
   if ('serviceWorker' in navigator) {
+    let recargando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (recargando) return;
+      recargando = true;
+      window.location.reload();
+    });
     try { await navigator.serviceWorker.register('sw.js'); } catch { /* offline-first — fallo silencioso */ }
   }
 } catch {

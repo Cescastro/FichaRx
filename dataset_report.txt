@@ -1,14 +1,14 @@
 ======================================================================
 REPORTE DE CALIDAD — dataset_final.json
 ======================================================================
-Total registros: 842
+Total registros: 846
 
 ── Registros por fuente ──────────────────────────────────────────
   Horario VO                  302 registros
   Multidosis                  266 registros
   Generales                   234 registros
   Oncológicos                 114 registros
-  UCI/UCE                      97 registros
+  UCI/UCE                      99 registros
   Alto riesgo                  57 registros
   Profilaxis                   14 registros
 

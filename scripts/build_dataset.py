@@ -15,6 +15,8 @@ import zipfile, xml.etree.ElementTree as ET, json, re, unicodedata, sys, argpars
 from pathlib import Path
 from collections import defaultdict
 
+from build_standalone import build as build_standalone
+
 # ── rutas ──────────────────────────────────────────────────────────────────────
 ROOT      = Path(__file__).resolve().parent.parent
 EXCEL     = ROOT / "FO-SF-20 GUIA DE ESTABILIDAD MANEJO MEDICAMENTOS V8 (1).xlsx"
@@ -107,7 +109,7 @@ def extract_nombre_base(nombre):
     # Concentraciones: 100MG/ML, 20 MG, 1.5G, 0.5%, etc.
     n = re.sub(
         r"\d+[\.,]?\d*\s*"
-        r"(MG|MCG|G|ML|UI|U|MEQ|MEQL|%|MG\/ML|MCG\/ML|UI\/ML|MEQ\/ML|MG\/KG)"
+        r"(MG\/ML|MCG\/ML|UI\/ML|MEQ\/ML|MG\/KG|MG|MCG|G|ML|UI|U|MEQ|MEQL|%)"
         r"(?:\s*\/\s*\d+[\.,]?\d*\s*(?:MG|ML|G|UI))?",
         "", n, flags=re.IGNORECASE
     )
@@ -127,6 +129,32 @@ def extract_nombre_base(nombre):
     n = re.sub(r"[-\s]+$", "", n.strip())
     n = re.sub(r"\s+", " ", n).strip()
     return n if n else clean(nombre)
+
+
+def build_id(normalized_key, index):
+    """Genera un identificador interno estable para el registro."""
+    return f"med-{index + 1:04d}"
+
+
+def build_principio_activo(rec):
+    """Deriva el principio activo normalizado a partir del nombre base o generico."""
+    base = rec.get("nombre_base") or rec.get("nombre_generico")
+    if not base:
+        return ""
+    result = extract_nombre_base(base)
+    return clean(result).upper()
+
+
+def build_clinico(rec):
+    """Construye la sección clínica intermedia con los campos disponibles."""
+    clinico = {}
+    if rec.get("horario_vo"):
+        clinico["horario_vo"] = rec["horario_vo"]
+    if rec.get("alto_riesgo"):
+        pauta = rec["alto_riesgo"].get("pauta_vigilancia")
+        if pauta:
+            clinico["pauta_vigilancia"] = pauta
+    return strip_empty_fields(clinico)
 
 
 def strip_empty_fields(d):
@@ -418,6 +446,18 @@ def read_generales_sheet(z, strings, sheet_file, source):
 
 # ── fusión de hojas ────────────────────────────────────────────────────────────
 
+# Destino explícito para entradas UCI/UCE que el match por prefijo asignaría a
+# otro medicamento (p. ej. INSULINA → INSULINA GLARGINA). Si el destino es la
+# misma clave y no existe, se crea un registro propio.
+UCI_DESTINOS = {
+    "INSULINA":                          "INSULINA",
+    "AMPICILINA SODICA":                 "AMPICILINA SODICA",
+    "LIDOCAINA 2%":                      "LIDOCAINA 2%",
+    "HIOSCINA N-BUTIL BROMURO":          "HIOSCINA N-BUTIL BROMURO",
+    "CEFTAZIDIMA+ AVIBACTAM":            "CEFTAZIDIMA AVIBACTAM",
+    "DIPIRONA +HIOSCINA N-BUTILBROMURO": "HIOSCINA N-BUTIL BROMURO - DIPIRONA",
+}
+
 def _find_key(key, registry, prefijo_min=6):
     """
     Busca key en registry. Primero exacto, luego por prefijo truncado.
@@ -515,7 +555,11 @@ def merge_all(generales, oncologicos, profilaxis, multidosis,
 
     # 7. Agregar UCI/UCE: solo match exacto o prefijo largo (≥10) para evitar falsos positivos
     for key, entries in uci_uce.items():
-        found = _find_key(key, master, prefijo_min=10)
+        if key in UCI_DESTINOS:
+            destino = UCI_DESTINOS[key]
+            found = destino if destino in master else None
+        else:
+            found = _find_key(key, master, prefijo_min=10)
         if found:
             master[found].setdefault("uci_uce", []).extend(entries)
         else:
@@ -708,17 +752,29 @@ def main():
 
     # Construir lista final ordenada alfabeticamente
     dataset = []
-    for key, rec in sorted(master.items()):
-        nombre_base = extract_nombre_base(rec["nombre_generico"])
-        fuentes     = compute_fuentes(rec)
-        entry = {
+    for index, (key, rec) in enumerate(sorted(master.items())):
+        nombre_base      = extract_nombre_base(rec["nombre_generico"])
+        principio_activo = build_principio_activo({
+            "nombre_base":     rec.get("nombre_base", nombre_base),
             "nombre_generico": rec["nombre_generico"],
-            "nombre_base":     nombre_base,
+        })
+        fuentes          = compute_fuentes(rec)
+        entry = {
+            "id":               build_id(key, index),
+            "nombre_generico":  rec["nombre_generico"],
+            "nombre_base":      nombre_base,
+            "principio_activo": principio_activo,
+            "rxcui":            None,
+            "atc_code":         None,
         }
         for campo in ("grupo_farmacologico", "subgrupo", "alto_riesgo",
                       "horario_vo", "presentaciones", "vida_multidosis", "uci_uce"):
             if rec.get(campo):
                 entry[campo] = rec[campo]
+
+        clinico = build_clinico(rec)
+        if clinico:
+            entry["clinico"] = clinico
 
         entry["fuentes"] = fuentes
         entry["clave"]   = rec["nombre_generico"]
@@ -737,6 +793,7 @@ def main():
             encoding="utf-8",
         )
         log(f"Dataset escrito en: {OUT_JSON.name}  ({OUT_JSON.stat().st_size // 1024} KB)")
+        log(f"Standalone escrito en: {build_standalone().name}")
     else:
         log("(--dry-run activo: JSON no sobreescrito)")
 

@@ -8,6 +8,7 @@ export class FichaView {
     this._titleEl    = document.getElementById('ficha-title');
     this._subtitleEl = document.getElementById('ficha-subtitle');
     this._riesgoBar  = document.getElementById('riesgo-strip');
+    this._modo      = 'clinico';
   }
 
   renderHeader(medicamento) {
@@ -16,8 +17,28 @@ export class FichaView {
     this._riesgoBar.style.display = medicamento.esAltoRiesgo ? 'flex' : 'none';
   }
 
+  renderModoToggle() {
+    return `<div class="ficha-mode-toggle">
+      <button class="mode-btn${this._modo === 'clinico' ? ' active' : ''}" data-modo="clinico">Clínico</button>
+      <button class="mode-btn${this._modo === 'paciente' ? ' active' : ''}" data-modo="paciente">Paciente</button>
+    </div>`;
+  }
+
   renderContent(medicamento) {
-    this._container.innerHTML = new FichaBuilder(medicamento).build();
+    // Sin textos para pacientes no hay nada que alternar: se muestra solo la ficha clínica
+    const conPaciente = medicamento.tieneInfoPaciente;
+    const modo = conPaciente ? this._modo : 'clinico';
+    this._container.innerHTML = (conPaciente ? this.renderModoToggle() : '')
+      + new FichaBuilder(medicamento, modo).build();
+  }
+
+  setModo(modo) {
+    if (modo !== 'clinico' && modo !== 'paciente') return;
+    this._modo = modo;
+  }
+
+  getModo() {
+    return this._modo;
   }
 
   open() {

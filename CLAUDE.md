@@ -23,9 +23,9 @@ Two parallel deliverables that share the same data and UI logic:
 
 | File | Purpose |
 | --- | --- |
-| `prototipo_standalone.html` | Self-contained single file — data embedded, no external deps |
+| `prototipo_standalone.html` | Self-contained single file, generated from the PWA by `scripts/build_standalone.py` — do not edit by hand |
 | `index.html` | PWA entry point — loads `dataset_final.json` at runtime |
-| `dataset_final.json` | 847 medications consolidated from 7 sheets of the Excel FO-SF-20 v8.1 |
+| `dataset_final.json` | 846 medications consolidated from 7 sheets of the Excel FO-SF-20 v8.1 |
 | `sw.js` | Service Worker — caches all assets for offline use |
 | `manifest.webmanifest` | PWA manifest (name, icons, theme color) |
 
@@ -33,7 +33,7 @@ The search implements accent/case-tolerant fuzzy matching. Drug cards display al
 
 ## Data shape
 
-`dataset_final.json` aggregates: estabilidad (347 drugs), administración oral (292), multidosis (268), alto riesgo (57). When editing drug data, changes must be reflected in **both** `dataset_final.json` and the embedded data inside `prototipo_standalone.html`.
+`dataset_final.json` aggregates: horario VO (302 drugs), multidosis (266), generales (234), oncológicos (114), UCI/UCE (99), alto riesgo (57), profilaxis (14). Drug data is generated from the Excel: run `python3 scripts/build_dataset.py`, which writes **both** `dataset_final.json` and `prototipo_standalone.html`. After changing HTML, CSS or JS, run `python3 scripts/build_standalone.py`.
 
 ## What's intentionally out of scope
 
